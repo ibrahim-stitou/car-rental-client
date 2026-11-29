@@ -173,6 +173,11 @@ export const apiRoutes = {
   dashboard: {
     statistics: `${BASE}/dashboard/statistics`,
   },
+  analytics: {
+    overview: `${BASE}/analytics/overview`,
+    fleet: `${BASE}/analytics/fleet`,
+    vehicle: (id: string) => `${BASE}/analytics/vehicles/${id}`,
+  },
   settings: {
     all: `${BASE}/settings`,
     group: (group: string) => `${BASE}/settings/${group}`,

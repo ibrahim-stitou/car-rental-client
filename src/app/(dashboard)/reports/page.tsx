@@ -1,7 +1,7 @@
-import { ReportsView } from '@/features/reports/components/reports-view';
+import { AnalyticsView } from '@/features/analytics/components/analytics-view';
 
-export const metadata = { title: 'Rapports & Analytics' };
+export const metadata = { title: 'Analyse financière' };
 
 export default function ReportsPage() {
-  return <ReportsView />;
+  return <AnalyticsView />;
 }

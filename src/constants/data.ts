@@ -158,7 +158,7 @@ export const navItems: NavItem[] = [
     permission: 'manage-settings',
   },
   {
-    title: 'Rapports',
+    title: 'Analyse financière',
     url: '/reports',
     icon: 'billing',
     isActive: false,

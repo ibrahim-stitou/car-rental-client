@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useVehicle, useVehicleStatistics, useVehicleReservations, useVehicleExpenses } from '../hooks/use-vehicles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ExpenseForm } from '@/features/expenses/components/expense-form';
+import { VehicleFinanceTab } from '@/features/analytics/components/vehicle-finance-tab';
+import { useAuth } from '@/hooks/useAuth';
+import { VehicleForm } from './vehicle-form';
 import { PaymentDialog } from '@/features/reservations/components/payment-dialog';
 import { DocumentsSection } from '@/components/shared/documents-section';
 import { RichTextContent } from '@/components/shared/rich-text-content';
@@ -16,7 +20,7 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import Link from 'next/link';
 import {
-  IconCar, IconCurrencyDirham, IconTool, IconShield, IconCertificate,
+  IconCar, IconCurrencyDirham, IconTool, IconShield, IconCertificate, IconPencil,
   IconCalendar, IconReceipt, IconArrowLeft, IconPlus, IconGauge,
   IconBuildingStore, IconMapPin, IconPhone, IconWorld, IconFileText,
 } from '@tabler/icons-react';
@@ -40,6 +44,11 @@ export function VehicleDetailView({ vehicleId }: Props) {
   const { data: reservationsRes } = useVehicleReservations(vehicleId, { per_page: 10 });
   const { data: expensesRes } = useVehicleExpenses(vehicleId, { per_page: 10 });
   const [expenseFormOpen, setExpenseFormOpen] = useState(false);
+  const [vehicleFormOpen, setVehicleFormOpen] = useState(false);
+  const { hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  // Purchase price, payback and cash of the car: reserved to people who can see financial reports
+  const canSeeFinance = hasPermission('view-reports');
   const [paymentDialogId, setPaymentDialogId] = useState<{ id: string; ref: string } | null>(null);
 
   const vehicle = vehicleRes?.data;
@@ -75,13 +84,17 @@ export function VehicleDetailView({ vehicleId }: Props) {
             <p className="text-muted-foreground text-sm font-mono">{vehicle.registration_number}</p>
           </div>
           <StatusBadge status={vehicle.status} />
+          <Button variant="outline" size="sm" onClick={() => setVehicleFormOpen(true)}>
+            <IconPencil className="h-4 w-4 mr-1" />Modifier
+          </Button>
         </div>
 
         {/* Info cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             { label: 'Revenus totaux', value: `${fmt(stats?.financials?.total_revenue)} MAD`, icon: IconCurrencyDirham, color: 'bg-emerald-500' },
-            { label: 'Coûts totaux', value: `${fmt((stats?.financials?.maintenance_cost ?? 0) + (stats?.financials?.expense_cost ?? 0))} MAD`, icon: IconTool, color: 'bg-red-500' },
+            // Maintenances are recorded as expenses: expense_cost already includes them
+            { label: 'Coûts totaux', value: `${fmt(stats?.financials?.expense_cost)} MAD`, icon: IconTool, color: 'bg-red-500' },
             { label: 'Résultat net', value: `${fmt(stats?.financials?.net_revenue)} MAD`, icon: IconGauge, color: 'bg-blue-500' },
             { label: 'Réservations', value: stats?.reservations?.total ?? 0, icon: IconCalendar, color: 'bg-violet-500' },
           ].map(({ label, value, icon: Icon, color }) => (
@@ -103,6 +116,7 @@ export function VehicleDetailView({ vehicleId }: Props) {
             <TabsTrigger value="website">Aperçu site web</TabsTrigger>
             <TabsTrigger value="reservations">Réservations</TabsTrigger>
             <TabsTrigger value="expenses">Dépenses</TabsTrigger>
+            {canSeeFinance && <TabsTrigger value="finance">Finances</TabsTrigger>}
             <TabsTrigger value="documents">Documents</TabsTrigger>
           </TabsList>
 
@@ -334,8 +348,8 @@ export function VehicleDetailView({ vehicleId }: Props) {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 gap-3 mb-4 p-3 bg-muted/50 rounded-lg text-sm">
-                  <div><span className="text-muted-foreground">Maintenance: </span><strong>{fmt(stats?.financials?.maintenance_cost)} MAD</strong></div>
-                  <div><span className="text-muted-foreground">Autres dépenses: </span><strong>{fmt(stats?.financials?.expense_cost)} MAD</strong></div>
+                  <div><span className="text-muted-foreground">Total des dépenses : </span><strong>{fmt(stats?.financials?.expense_cost)} MAD</strong></div>
+                  <div><span className="text-muted-foreground">dont maintenance : </span><strong>{fmt(stats?.financials?.maintenance_cost)} MAD</strong></div>
                 </div>
                 {expenses.length === 0 ? (
                   <p className="text-sm text-muted-foreground text-center py-4">Aucune dépense enregistrée</p>
@@ -357,6 +371,12 @@ export function VehicleDetailView({ vehicleId }: Props) {
           </TabsContent>
 
           {/* Documents tab */}
+          {canSeeFinance && (
+            <TabsContent value="finance" className="mt-4">
+              <VehicleFinanceTab vehicleId={vehicleId} onEditVehicle={() => setVehicleFormOpen(true)} />
+            </TabsContent>
+          )}
+
           <TabsContent value="documents" className="mt-4 space-y-4">
             <Card>
               <CardHeader><CardTitle className="text-base">Tous les documents liés</CardTitle></CardHeader>
@@ -418,6 +438,7 @@ export function VehicleDetailView({ vehicleId }: Props) {
           reservationRef={paymentDialogId.ref}
         />
       )}
+      <VehicleForm open={vehicleFormOpen} onOpenChange={setVehicleFormOpen} vehicle={vehicle} onSuccess={() => { refetchStats(); queryClient.invalidateQueries({ queryKey: ['analytics'] }); }} />
     </PageContainer>
   );
 }
