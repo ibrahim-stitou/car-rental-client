@@ -27,6 +27,7 @@ import { applyServerErrors } from '@/lib/form-errors';
 import { VIGNETTE_PAYMENT_METHOD_OPTIONS } from '@/config/constants';
 import apiClient from '@/lib/api';
 import { apiRoutes } from '@/config/apiRoutes';
+import { RecordAsExpenseField } from '@/components/shared/record-as-expense-field';
 
 const schema = z.object({
   vehicle_id: z.string().min(1, 'Véhicule requis'),
@@ -37,6 +38,7 @@ const schema = z.object({
   payment_method: z.string().optional(),
   payment_reference: z.string().optional(),
   agent_notes: z.string().optional(),
+  create_expense: z.boolean().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -44,6 +46,7 @@ type FormValues = z.infer<typeof schema>;
 const emptyValues: FormValues = {
   vehicle_id: '', year: new Date().getFullYear(), issue_date: '', expiry_date: '',
   amount: 0, payment_method: '', payment_reference: '', agent_notes: '',
+  create_expense: true,
 };
 
 interface Props {
@@ -83,6 +86,7 @@ export function VignetteFormView({ vignette }: Props) {
         payment_method: vignette.payment_method ?? '',
         payment_reference: vignette.payment_reference ?? '',
         agent_notes: vignette.agent_notes ?? '',
+        create_expense: false,
       });
     } else {
       form.reset(emptyValues);
@@ -182,6 +186,7 @@ export function VignetteFormView({ vignette }: Props) {
                   <FormItem><FormLabel>Montant (MAD) *</FormLabel><FormControl><Input type="number" min={0} step={0.01} {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
               </div>
+              <RecordAsExpenseField control={form.control} linked={!!vignette?.expense_id} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField control={form.control} name="issue_date" render={({ field }) => (

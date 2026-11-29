@@ -1,6 +1,8 @@
 export type VignettePaymentMethod = 'cash' | 'bank_transfer' | 'online';
 
 export interface Vignette {
+  /** Expense recording the cost, when it was recorded as one */
+  expense_id?: string | null;
   id: string;
   vehicle_id: string;
   vehicle: VignetteVehicle;

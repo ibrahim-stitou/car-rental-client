@@ -28,6 +28,7 @@ import { applyServerErrors } from '@/lib/form-errors';
 import { INSPECTION_RESULT_OPTIONS } from '@/config/constants';
 import apiClient from '@/lib/api';
 import { apiRoutes } from '@/config/apiRoutes';
+import { RecordAsExpenseField } from '@/components/shared/record-as-expense-field';
 
 const schema = z.object({
   vehicle_id: z.string().min(1, 'Véhicule requis'),
@@ -39,13 +40,14 @@ const schema = z.object({
   observations: z.string().optional(),
   cost: z.coerce.number().min(0).optional(),
   next_inspection_date: z.string().optional(),
+  create_expense: z.boolean().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
 
 const emptyValues: FormValues = {
   vehicle_id: '', inspection_date: '', expiry_date: '', result: 'pending',
-  inspection_center: '', inspector_name: '', observations: '', cost: undefined, next_inspection_date: '',
+  inspection_center: '', inspector_name: '', observations: '', cost: undefined, next_inspection_date: '', create_expense: true,
 };
 
 interface Props {
@@ -88,6 +90,7 @@ export function TechnicalInspectionFormView({ inspection }: Props) {
         observations: inspection.observations ?? '',
         cost: inspection.cost ?? undefined,
         next_inspection_date: inspection.next_inspection_date ?? '',
+        create_expense: false,
       });
     } else {
       form.reset(emptyValues);
@@ -220,6 +223,7 @@ export function TechnicalInspectionFormView({ inspection }: Props) {
                   <FormItem><FormLabel>Coût (MAD)</FormLabel><FormControl><Input type="number" min={0} step={0.01} {...field} value={field.value ?? ''} /></FormControl><FormMessage /></FormItem>
                 )} />
               </div>
+              <RecordAsExpenseField control={form.control} linked={!!inspection?.expense_id} />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField control={form.control} name="inspection_center" render={({ field }) => (

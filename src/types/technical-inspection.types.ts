@@ -1,6 +1,8 @@
 export type InspectionResult = 'passed' | 'failed' | 'pending';
 
 export interface TechnicalInspection {
+  /** Expense recording the cost, when it was recorded as one */
+  expense_id?: string | null;
   id: string;
   vehicle_id: string;
   vehicle: InspectionVehicle;

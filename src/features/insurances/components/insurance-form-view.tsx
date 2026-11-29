@@ -27,6 +27,7 @@ import PageContainer from '@/components/layout/page-container';
 import { applyServerErrors } from '@/lib/form-errors';
 import apiClient from '@/lib/api';
 import { apiRoutes } from '@/config/apiRoutes';
+import { RecordAsExpenseField } from '@/components/shared/record-as-expense-field';
 
 const schema = z.object({
   vehicle_id: z.string().min(1, 'Véhicule requis'),
@@ -35,6 +36,8 @@ const schema = z.object({
   type: z.string().min(1, 'Type requis'),
   start_date: z.string().min(1, 'Date de début requise'),
   end_date: z.string().min(1, 'Date de fin requise'),
+  premium_amount: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0).optional()),
+  create_expense: z.boolean().optional(),
   agent_name: z.string().optional(),
   agent_phone: z.string().optional(),
   notes: z.string().optional(),
@@ -44,7 +47,8 @@ type FormValues = z.infer<typeof schema>;
 
 const emptyValues: FormValues = {
   vehicle_id: '', insurance_company: '', policy_number: '', type: '',
-  start_date: '', end_date: '', agent_name: '', agent_phone: '', notes: '',
+  start_date: '', end_date: '', premium_amount: undefined, agent_name: '', agent_phone: '', notes: '',
+  create_expense: true,
 };
 
 interface Props {
@@ -88,6 +92,8 @@ export function InsuranceFormView({ insurance }: Props) {
         type: insurance.type,
         start_date: insurance.start_date,
         end_date: insurance.end_date,
+        premium_amount: insurance.premium_amount != null ? Number(insurance.premium_amount) : undefined,
+        create_expense: false,
         agent_name: insurance.agent_name ?? '',
         agent_phone: insurance.agent_phone ?? '',
         notes: insurance.notes ?? '',
@@ -235,6 +241,14 @@ export function InsuranceFormView({ insurance }: Props) {
                     </FormItem>
                   )} />
                 </div>
+                <FormField control={form.control} name="premium_amount" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Montant de la prime (MAD)</FormLabel>
+                    <FormControl><Input type="number" min={0} step={0.01} placeholder="ex. 4500" {...field} value={field.value ?? ''} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <RecordAsExpenseField control={form.control} linked={!!insurance?.expense_id} />
               </CardContent>
             </Card>
 

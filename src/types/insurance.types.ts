@@ -1,6 +1,8 @@
 export type InsuranceType = 'third_party' | 'comprehensive' | 'all_risk';
 
 export interface Insurance {
+  /** Expense recording the cost, when it was recorded as one */
+  expense_id?: string | null;
   id: string;
   vehicle_id: string;
   vehicle: InsuranceVehicle;
