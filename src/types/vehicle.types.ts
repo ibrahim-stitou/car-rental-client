@@ -47,6 +47,8 @@ export interface Vehicle {
   monthly_rate: number | null;
   deposit_amount: number;
   mileage: number;
+  purchase_date?: string | null;
+  purchase_price?: number | null;
   average_consumption: number | null;
   status: VehicleStatus;
   condition: VehicleCondition;
@@ -100,6 +102,8 @@ export interface CreateVehicleInput {
   monthly_rate?: number;
   deposit_amount: number;
   mileage: number;
+  purchase_date?: string | null;
+  purchase_price?: number | null;
   average_consumption?: number;
   condition?: VehicleCondition;
   notes?: string;

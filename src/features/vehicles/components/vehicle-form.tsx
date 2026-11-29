@@ -45,6 +45,9 @@ const schema = z.object({
   monthly_rate: z.coerce.number().min(0).optional(),
   deposit_amount: z.coerce.number().min(0),
   mileage: z.coerce.number().min(0),
+  // Purchase (optional): measures whether the car has paid itself back
+  purchase_date: z.string().optional(),
+  purchase_price: z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0).optional()),
   average_consumption: z.coerce.number().min(0).optional(),
   condition: z.string().optional(),
   has_adblue: z.boolean().optional(),
@@ -81,7 +84,7 @@ export function VehicleForm({ open, onOpenChange, vehicle, onSuccess }: Props) {
     defaultValues: {
       agency_id: '', brand: '', model: '', year: new Date().getFullYear(),
       registration_number: '', vin: '', color: '', category: '', fuel_type: '',
-      transmission: '', seats: 5, daily_rate: 0, hourly_rate: undefined, monthly_rate: undefined, deposit_amount: 0, mileage: 0,
+      transmission: '', seats: 5, daily_rate: 0, hourly_rate: undefined, monthly_rate: undefined, deposit_amount: 0, mileage: 0, purchase_date: '', purchase_price: undefined,
       average_consumption: undefined, condition: 'bon_etat',
       has_adblue: false, notes: '', description: '',
       show_on_website: false, website_description: '', website_price_override: undefined,
@@ -107,6 +110,8 @@ export function VehicleForm({ open, onOpenChange, vehicle, onSuccess }: Props) {
         monthly_rate: vehicle.monthly_rate != null ? Number(vehicle.monthly_rate) : undefined,
         deposit_amount: Number(vehicle.deposit_amount),
         mileage: vehicle.mileage,
+        purchase_date: vehicle.purchase_date ?? '',
+        purchase_price: vehicle.purchase_price != null ? Number(vehicle.purchase_price) : undefined,
         average_consumption: (vehicle as any).average_consumption != null ? Number((vehicle as any).average_consumption) : undefined,
         condition: vehicle.condition ?? 'bon_etat',
         has_adblue: vehicle.has_adblue ?? false,
@@ -122,7 +127,7 @@ export function VehicleForm({ open, onOpenChange, vehicle, onSuccess }: Props) {
       form.reset({
         agency_id: '', brand: '', model: '', year: new Date().getFullYear(),
         registration_number: '', vin: '', color: '', category: '', fuel_type: '',
-        transmission: '', seats: 5, daily_rate: 0, hourly_rate: undefined, monthly_rate: undefined, deposit_amount: 0, mileage: 0,
+        transmission: '', seats: 5, daily_rate: 0, hourly_rate: undefined, monthly_rate: undefined, deposit_amount: 0, mileage: 0, purchase_date: '', purchase_price: undefined,
         average_consumption: undefined, condition: 'bon_etat',
         has_adblue: false, notes: '', description: '',
         show_on_website: false, website_description: '',
@@ -166,7 +171,9 @@ export function VehicleForm({ open, onOpenChange, vehicle, onSuccess }: Props) {
     await apiClient.post(apiRoutes.vehiclesExt.photos(vehicleId), formData);
   };
 
-  const onSubmit = async (values: FormValues) => {
+  const onSubmit = async (formValues: FormValues) => {
+    // Empty purchase fields are sent as null so they can also be cleared
+    const values = { ...formValues, purchase_date: formValues.purchase_date || null, purchase_price: formValues.purchase_price ?? null };
     if (vehicle) {
       updateMutation.mutate(values as any, {
         onSuccess: async (res) => {
@@ -367,6 +374,26 @@ export function VehicleForm({ open, onOpenChange, vehicle, onSuccess }: Props) {
                   </FormItem>
                 )} />
               </div>
+
+              <Separator />
+              <p className="text-sm font-medium text-muted-foreground">Achat du véhicule</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField control={form.control} name="purchase_date" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Date d&apos;achat</FormLabel>
+                    <FormControl><Input type="date" max={new Date().toISOString().slice(0, 10)} {...field} value={field.value ?? ''} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="purchase_price" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Prix d&apos;achat (MAD)</FormLabel>
+                    <FormControl><Input type="number" min={0} step={0.01} placeholder="Optionnel" {...field} value={field.value ?? ''} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
+              <p className="-mt-2 text-xs text-muted-foreground">Sert à savoir si la voiture est rentabilisée (onglet « Finances » et tableau de bord).</p>
 
               <FormField control={form.control} name="notes" render={({ field }) => (
                 <FormItem><FormLabel>Notes internes</FormLabel><FormControl><Textarea placeholder="Informations complémentaires…" rows={2} {...field} /></FormControl><FormMessage /></FormItem>
