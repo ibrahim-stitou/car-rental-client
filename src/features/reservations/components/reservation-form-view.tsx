@@ -338,7 +338,6 @@ export function ReservationFormView({ reservation }: Props) {
   const [pendingUpdatePayload, setPendingUpdatePayload] = useState<object | null>(null);
 
   const { data: agenciesRes } = useAgencies({ per_page: 200 });
-  const { data: vehiclesRes } = useVehicles({ per_page: 200 });
 
   // Clients are searched server-side (not loaded wholesale): the base has
   // grown to thousands of rows (migrated history included), each carrying
@@ -364,8 +363,6 @@ export function ReservationFormView({ reservation }: Props) {
   const removePendingDoc = (idx: number) => setPendingDocs(prev => prev.filter((_, i) => i !== idx));
 
   const agencies  = (agenciesRes?.data ?? []).map(a => ({ value: a.id, label: a.name, sub: (a as any).city }));
-  const vehicles  = (vehiclesRes?.data ?? []).map(v => ({ value: v.id, label: `${v.brand} ${v.model} ${(v as any).year ?? ''}`.trim(), sub: v.registration_number }));
-  const rawVehicles = vehiclesRes?.data ?? [];
   const toClientOption = (c: any) => ({
     value: c.id,
     label: (c.full_name ?? `${c.first_name ?? ''} ${c.last_name ?? ''}`).trim(),
@@ -423,6 +420,11 @@ export function ReservationFormView({ reservation }: Props) {
   const vehicleId = isEdit ? reservation!.vehicle?.id : watch('vehicle_id');
   const agencyId = isEdit ? reservation!.agency?.id : watch('agency_id');
   const clientId = isEdit ? reservation!.client?.id : watch('client_id');
+
+  // Only the cars of the chosen agency can be rented from it: nothing is listed before an agency is picked
+  const { data: vehiclesRes } = useVehicles({ agency_id: agencyId || undefined, per_page: 200 }, { enabled: !!agencyId });
+  const vehicles  = (vehiclesRes?.data ?? []).map(v => ({ value: v.id, label: `${v.brand} ${v.model} ${(v as any).year ?? ''}`.trim(), sub: v.registration_number }));
+  const rawVehicles = vehiclesRes?.data ?? [];
   const [pickupDate, returnDate, dailyRate, discountPct, additionalFees, initialPaid, secondDriverId, hourlyRate, durationHours, monthlyRate, durationMonths, rentalUnitField] =
     watch(['pickup_date', 'return_date', 'daily_rate', 'discount_percentage', 'additional_fees', 'initial_paid_amount', 'second_driver_id', 'hourly_rate', 'duration_hours', 'monthly_rate', 'duration_months', 'rental_unit']);
   // Edit mode locks the unit to whatever the reservation was created with —
@@ -743,14 +745,30 @@ export function ReservationFormView({ reservation }: Props) {
                         <FormField control={form.control} name="agency_id" render={({ field }) => (
                           <FormItem>
                             <FormLabel>Agence <span className="text-red-500">*</span></FormLabel>
-                            <SelectField value={field.value} onChange={field.onChange} placeholder="Sélectionner une agence" options={agencies} />
+                            <SelectField
+                              value={field.value}
+                              onChange={(v) => {
+                                // A car of the previous agency can't stay selected
+                                if (v !== field.value) setValue('vehicle_id', '');
+                                field.onChange(v);
+                              }}
+                              placeholder="Sélectionner une agence"
+                              options={agencies}
+                            />
                             <FormMessage />
                           </FormItem>
                         )} />
                         <FormField control={form.control} name="vehicle_id" render={({ field }) => (
                           <FormItem>
                             <FormLabel>Véhicule <span className="text-red-500">*</span></FormLabel>
-                            <SelectField value={field.value} onChange={field.onChange} placeholder="Sélectionner un véhicule" options={vehicles} />
+                            <SelectField
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder={agencyId ? 'Sélectionner un véhicule' : "Choisissez d'abord une agence"}
+                              emptyText="Aucun véhicule dans cette agence"
+                              options={vehicles}
+                              disabled={!agencyId}
+                            />
                             <FormMessage />
                           </FormItem>
                         )} />

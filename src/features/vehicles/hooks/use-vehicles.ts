@@ -13,10 +13,11 @@ export const vehicleKeys = {
   expenses: (id: string) => [...vehicleKeys.all, 'expenses', id] as const,
 };
 
-export function useVehicles(filters?: VehicleFilters) {
+export function useVehicles(filters?: VehicleFilters, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: vehicleKeys.list(filters),
     queryFn: () => vehicleService.list(filters),
+    enabled: options?.enabled ?? true,
   });
 }
 
